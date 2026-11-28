@@ -1,0 +1,15 @@
+version: "0.2"
+words:
+  - bindgen
+  - bndy
+  - CFLAGS
+  - clippy
+  - Despawn
+  - lerp
+  - msvc
+  - nurfile
+  - rustup
+  - slerp
+  - srgb
+  - tomllib
+  - volname
