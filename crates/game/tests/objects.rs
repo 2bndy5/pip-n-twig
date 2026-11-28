@@ -134,6 +134,36 @@ fn scoot_through_barrier_keeps_speed() {
 }
 
 #[test]
+fn scoot_from_against_barrier_breaks_it() {
+    // A tall barrier, like the tutorial's: with a 3 m one this passed even before the fix.
+    let mut l = level(vec![floor()], vec![]);
+    l.barriers = vec![area((5.0, 0.0), (5.5, 20.0))];
+    let mut app = test_app(l);
+    let e = spawn_player(&mut app, 0, Vec2::new(3.0, 0.8));
+    set_input(
+        &mut app,
+        e,
+        PlayerInput {
+            move_x: 1.0,
+            ..default()
+        },
+    );
+    ticks(&mut app, 60);
+    assert!(pos(&app, e).x < 5.0, "not pressed against the barrier");
+    set_input(
+        &mut app,
+        e,
+        PlayerInput {
+            move_x: 1.0,
+            scoot_pressed: true,
+            ..default()
+        },
+    );
+    ticks(&mut app, 20);
+    assert!(pos(&app, e).x > 5.5, "stuck at x = {}", pos(&app, e).x);
+}
+
+#[test]
 fn running_into_barrier_stops() {
     let mut l = level(vec![floor()], vec![]);
     l.barriers = vec![area((5.0, 0.0), (5.5, 3.0))];
