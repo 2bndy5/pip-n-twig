@@ -104,6 +104,12 @@ pub fn move_players(
         filter.excluded_entities.insert(entity);
         things.commands.entity(entity).despawn();
     };
+    // The first thing a move would hit, if moving in `mode` breaks it.
+    let first_breakable = |pos: Vec2, ahead: Vec2, mode: Mode, filter: &SpatialQueryFilter| {
+        let hit = mover.cast_move(&shape.0, pos, 0.0, ahead, config.skin_width, filter)?;
+        let Object(o) = things.objects.get(hit.entity).ok()?;
+        world::breaks(mode, *o).then_some(hit.entity)
+    };
 
     for (mut transform, mut sim, mut intent) in &mut players {
         let input = intent.0;
@@ -132,19 +138,18 @@ pub fn move_players(
             continue;
         }
 
-        // Break whatever this move would hit first, so the squirrel keeps its speed.
+        // Break whatever this move would hit first, so the squirrel keeps its speed. This
+        // runs before looking for ground, so a pound breaks the floor it is about to land on,
+        // and again after the rules set this step's velocity, so a Toot Scoot started while
+        // pressed against a barrier breaks it.
         let mut ahead = sim.state.vel * dt;
         if sim.state.mode == Mode::Pounding {
             ahead += Vec2::NEG_Y * LANDING_REACH;
         }
         for _ in 0..MAX_BREAKS_PER_STEP {
-            let hit = mover.cast_move(&shape.0, pos, 0.0, ahead, config.skin_width, &filter);
-            let Some(hit) = hit else { break };
-            match things.objects.get(hit.entity) {
-                Ok(Object(o)) if world::breaks(sim.state.mode, *o) => {
-                    remove(&mut filter, hit.entity)
-                }
-                _ => break,
+            match first_breakable(pos, ahead, sim.state.mode, &filter) {
+                Some(entity) => remove(&mut filter, entity),
+                None => break,
             }
         }
 
@@ -196,6 +201,12 @@ pub fn move_players(
             .map(|(_, lift)| *lift);
         let normal = ground.map(|(_, n)| n);
         sim.state = movement::step(&sim.state, &input, normal, updraft, t, dt);
+        for _ in 0..MAX_BREAKS_PER_STEP {
+            match first_breakable(pos, sim.state.vel * dt, sim.state.mode, &filter) {
+                Some(entity) => remove(&mut filter, entity),
+                None => break,
+            }
+        }
 
         let out = mover.move_and_slide(
             &shape.0,
