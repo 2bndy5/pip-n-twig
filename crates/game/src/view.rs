@@ -9,7 +9,7 @@ use rules::mesh::{DEPTH, MeshData, extrude};
 use crate::controller::{LENGTH, RADIUS};
 use crate::level_spawn::Solid;
 use crate::objects::{Nut, Object};
-use crate::{LevelData, Player, SimView};
+use crate::{ChaseState, LevelData, Player, SimView};
 use rules::camera::ASPECT;
 use rules::world::Obstacle;
 
@@ -21,7 +21,7 @@ pub struct ViewPlugin;
 
 impl Plugin for ViewPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, (setup_scene, draw_markers))
+        app.add_systems(Startup, (setup_scene, draw_markers, spawn_dog))
             .add_systems(
                 Update,
                 (
@@ -29,6 +29,7 @@ impl Plugin for ViewPlugin {
                     draw_objects,
                     draw_nuts,
                     draw_players,
+                    move_dog,
                     follow_camera,
                 ),
             );
@@ -195,4 +196,45 @@ fn draw_markers(
             Transform::from_xyz(cp.x, cp.y + 0.55, -DEPTH * 0.25),
         ));
     }
+}
+
+/// The dog's placeholder body.
+#[derive(Component)]
+struct Dog;
+
+const DOG_SIZE: Vec3 = Vec3::new(1.6, 1.0, 0.8);
+
+fn spawn_dog(
+    mut commands: Commands,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    commands.spawn((
+        Dog,
+        Mesh3d(meshes.add(Cuboid::from_size(DOG_SIZE))),
+        MeshMaterial3d(materials.add(Color::srgb(0.35, 0.25, 0.2))),
+        Transform::default(),
+        Visibility::Hidden,
+    ));
+}
+
+/// Show the dog while it runs, with its nose at the chase's `dog_x`, level with the
+/// squirrel nearest to it.
+fn move_dog(
+    chase: Res<ChaseState>,
+    players: Query<&Transform, (With<Player>, Without<Dog>)>,
+    mut dog: Single<(&mut Transform, &mut Visibility), With<Dog>>,
+) {
+    let (transform, visibility) = &mut *dog;
+    let Some(c) = chase.chase else {
+        **visibility = Visibility::Hidden;
+        return;
+    };
+    let nearest = players
+        .iter()
+        .min_by(|a, b| a.translation.x.total_cmp(&b.translation.x));
+    let y = nearest.map_or(0.0, |t| t.translation.y - crate::controller::HALF_HEIGHT)
+        + DOG_SIZE.y / 2.0;
+    transform.translation = Vec3::new(c.dog_x - DOG_SIZE.x / 2.0, y, 0.0);
+    **visibility = Visibility::Visible;
 }
