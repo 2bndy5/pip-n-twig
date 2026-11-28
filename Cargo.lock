@@ -4719,6 +4719,11 @@ dependencies = [
 [[package]]
 name = "rules"
 version = "0.1.0"
+dependencies = [
+ "bevy_math",
+ "ron",
+ "serde",
+]
 
 [[package]]
 name = "rustc-hash"
