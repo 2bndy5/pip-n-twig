@@ -9,6 +9,7 @@ license = "MIT"
 
 [workspace.dependencies]
 bevy = "0.20.0"
+avian2d = "0.8.0"
 bevy_math = { version = "0.20.0", features = ["serialize"] }
 ron = "0.12.3"
 serde = { version = "1.0.229", features = ["derive"] }
