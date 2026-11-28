@@ -126,6 +126,11 @@ jobs:
           path: ${{ env.BINARY }}-wasm-${{ needs.get-metadata.outputs.version }}.zip
           name: build-wasm
 
+      - name: Prepare GH-pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ./wasm/
+
   # Build for Linux
   build-linux:
     needs: [get-metadata]
@@ -362,3 +367,24 @@ jobs:
           "${TAG}"
           --repo "${REPO}"
           $(ls artifacts/*)
+
+  deploy-gh-pages:
+    # We only want to deploy from
+    # 1. This repo, not a fork.
+    # 2. Pushes to main
+    # 3. Pull requests (see triggers at top of file)
+    # 4. Tags starting with "v" (to publish releases)
+    if: github.repository == '2bndy5/pip-n-twig' && (github.ref == 'refs/heads/main' || github.event_name == 'pull_request' || startsWith(github.ref, 'refs/tags/v'))
+    needs: build-wasm
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy-gh-pages.outputs.page_url }}
+    permissions:
+      # to deploy to Pages
+      pages: write
+      # to verify the deployment originates from an appropriate source
+      id-token: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: deploy-gh-pages
