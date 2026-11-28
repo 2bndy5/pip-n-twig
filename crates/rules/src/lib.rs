@@ -7,3 +7,4 @@ pub mod loop_path;
 pub mod mesh;
 pub mod movement;
 pub mod roster;
+pub mod world;
