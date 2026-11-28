@@ -14,7 +14,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
-permissions: {}
+# A private repo needs read access for actions/checkout.
+permissions:
+  contents: read
 
 jobs:
 
