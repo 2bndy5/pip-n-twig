@@ -1,0 +1,62 @@
+// The dog-chase tutorial. Units are metres; y is up. Outlines may wind either way.
+//
+// Left to right:
+//   0-30    start: glide up the updraft (x 24-28) onto the 8 m cliff
+//   30-60   cliff top: pound the switch (x 40) to open the gate (x 52)
+//   60-80   drop down, Toot Scoot through the barrier (x 70), checkpoint at 80
+//   85      the dog chase starts
+//   100-140 a hill
+//   140-205 a flat run-up and the loop (x 185); Toot Scoot into it for the speed
+//   205-302 a weak floor (x 215) drops into a tunnel of extra nuts, or run over the top;
+//           both routes meet on flat ground, then a gentle ramp climbs back up
+//   310     second checkpoint
+//   330     goal
+(
+    spawn: (2.0, 2.0),
+    kill_y: -20.0,
+    chase_start_x: 85.0,
+    goal_x: 330.0,
+    checkpoints: [(2.0, 1.0), (80.0, 1.0), (310.0, 1.0)],
+    solids: [
+        // A wall behind the start.
+        [(-22.0, -2.0), (-20.0, -2.0), (-20.0, 14.0), (-22.0, 14.0)],
+        // Start floor.
+        [(-20.0, -2.0), (30.0, -2.0), (30.0, 0.0), (-20.0, 0.0)],
+        // The cliff, 8 m up: too high to jump.
+        [(30.0, -2.0), (60.0, -2.0), (60.0, 8.0), (30.0, 8.0)],
+        // Floor from the foot of the cliff to the hill.
+        [(60.0, -2.0), (100.0, -2.0), (100.0, 0.0), (60.0, 0.0)],
+        // The hill.
+        [(100.0, -2.0), (140.0, -2.0), (140.0, 0.0), (125.0, 5.0), (115.0, 5.0), (100.0, 0.0)],
+        // Run-up and loop floor, deep enough to be the tunnel's left wall.
+        [(140.0, -8.0), (205.0, -8.0), (205.0, 0.0), (140.0, 0.0)],
+        // The tunnel roof either side of the weak floor.
+        [(205.0, -1.0), (215.0, -1.0), (215.0, 0.0), (205.0, 0.0)],
+        [(219.0, -1.0), (255.0, -1.0), (255.0, 0.0), (219.0, 0.0)],
+        // Tunnel floor and the flat landing past the roof, an 8.5-degree ramp back up (steeper
+        // ramps are too slow to climb with the dog behind), and the run to the goal.
+        [(205.0, -8.0), (350.0, -8.0), (350.0, 0.0), (302.0, 0.0), (262.0, -6.0), (205.0, -6.0)],
+        // A wall past the goal.
+        [(350.0, -8.0), (352.0, -8.0), (352.0, 12.0), (350.0, 12.0)],
+    ],
+    loops: [(center: (185.0, 3.7), radius: 3.0)],
+    updrafts: [((min: (24.0, 0.0), max: (28.0, 14.0)), 6.0)],
+    switches: [(at: (min: (40.0, 8.0), max: (42.0, 8.3)), opens: 0)],
+    gates: [(min: (52.0, 8.0), max: (53.0, 20.0))],
+    barriers: [(min: (70.0, 0.0), max: (70.5, 20.0))],
+    weak_floors: [(min: (215.0, -1.0), max: (219.0, 0.0))],
+    nuts: [
+        // Start, and up the updraft.
+        (8.0, 1.2), (10.0, 1.2), (12.0, 1.2), (26.0, 6.0), (26.0, 10.0),
+        // Cliff top.
+        (35.0, 9.2), (46.0, 9.2), (48.0, 9.2),
+        // Before the chase.
+        (75.0, 1.2), (77.0, 1.2),
+        // Over the hill and round the loop.
+        (120.0, 6.5), (185.0, 6.2),
+        // The tunnel: the reward for pounding through.
+        (225.0, -5.3), (230.0, -5.3), (235.0, -5.3), (240.0, -5.3), (245.0, -5.3), (250.0, -5.3),
+        // Run to the goal.
+        (315.0, 1.2), (320.0, 1.2), (325.0, 1.2),
+    ],
+)

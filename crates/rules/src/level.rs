@@ -253,4 +253,34 @@ mod tests {
         assert_eq!(l.updrafts[0].1, 6.0);
         assert_eq!(l.switches[0].opens, 0);
     }
+
+    #[test]
+    fn tutorial_is_complete() {
+        let l = parse(include_str!("../../../assets/levels/tutorial.ron")).unwrap();
+        assert!(!l.updrafts.is_empty() && !l.switches.is_empty() && !l.gates.is_empty());
+        assert!(!l.barriers.is_empty() && !l.loops.is_empty() && !l.weak_floors.is_empty());
+        assert!(l.checkpoints.len() >= 2);
+        assert!(l.chase_start_x < l.goal_x);
+        // No precise puzzle once the dog is running.
+        let xs = l
+            .switches
+            .iter()
+            .map(|s| s.at.max.x)
+            .chain(l.barriers.iter().map(|b| b.max.x))
+            .chain(l.updrafts.iter().map(|(a, _)| a.max.x));
+        for x in xs {
+            assert!(x < l.chase_start_x, "puzzle at x {x} is inside the chase");
+        }
+        // A checkpoint waits just before the chase, so a catch restarts the chase, not the puzzles.
+        assert!(
+            l.checkpoints
+                .iter()
+                .any(|c| c.x < l.chase_start_x && c.x > l.chase_start_x - 15.0)
+        );
+    }
+
+    #[test]
+    fn playground_parses() {
+        parse(include_str!("../../../assets/levels/playground.ron")).unwrap();
+    }
 }
