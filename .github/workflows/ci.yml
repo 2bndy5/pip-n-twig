@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A private repo needs read access for actions/checkout.
+permissions:
+  contents: read
+
+env:
+  # Nothing is reused between runs, so incremental builds only cost time.
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  lint-and-format:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        run: rustup update --no-self-update
+
+      - name: Cache cargo deps
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: ${{ runner.os }}-lint-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-lint-cargo-registry-
+
+      # spell-checker: disable
+      - name: Install Dependencies
+        run: |-
+          sudo apt-get update;
+          sudo apt-get install --no-install-recommends \
+          libasound2-dev libudev-dev libwayland-dev
+      # spell-checker: enable
+
+      - name: Lint
+        run: cargo clippy --all-targets --all-features -- -D warnings
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Rust
+        run: rustup update --no-self-update
+
+      - name: Cache cargo deps
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: ${{ runner.os }}-test-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-test-cargo-registry-
+
+      # spell-checker: disable
+      - name: Install Dependencies
+        run: |-
+          sudo apt-get update;
+          sudo apt-get install --no-install-recommends \
+          libasound2-dev libudev-dev libwayland-dev
+      # spell-checker: enable
+
+      - name: Test
+        run: cargo test --workspace --profile ci
