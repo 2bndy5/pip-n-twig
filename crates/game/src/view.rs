@@ -1,6 +1,5 @@
 //! Drawing: extruded level meshes, placeholder squirrels, a light and a following camera.
 //!
-//! Also reads the keyboard for player 0 until Task 6 adds proper devices.
 
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
@@ -9,30 +8,27 @@ use rules::mesh::{DEPTH, MeshData, extrude};
 
 use crate::controller::{LENGTH, RADIUS};
 use crate::level_spawn::Solid;
-use crate::{Intent, LevelData, Player};
+use crate::{LevelData, Player, SimView};
+use rules::camera::ASPECT;
 
 /// How quickly the camera catches up with the player, per second.
 const CAMERA_FOLLOW: f32 = 6.0;
-/// Camera distance in front of the play plane.
-const CAMERA_DISTANCE: f32 = 22.0;
 
-/// Rendering and keyboard input. Add after [`crate::SimPlugin`].
+/// Rendering. Add after [`crate::SimPlugin`].
 pub struct ViewPlugin;
 
 impl Plugin for ViewPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, setup_scene).add_systems(
-            Update,
-            (draw_solids, draw_players, follow_camera, read_keyboard),
-        );
+        app.add_systems(Startup, setup_scene)
+            .add_systems(Update, (draw_solids, draw_players, follow_camera));
     }
 }
 
 fn setup_scene(mut commands: Commands) {
     commands.spawn((
         Camera3d::default(),
-        Transform::from_xyz(0.0, 3.0, CAMERA_DISTANCE)
-            .looking_at(Vec3::new(0.0, 2.0, 0.0), Vec3::Y),
+        // Looks straight down -Z at the play plane; `follow_camera` sets the distance.
+        Transform::from_xyz(0.0, 2.0, 20.0),
     ));
     commands.spawn((
         DirectionalLight {
@@ -90,35 +86,26 @@ fn draw_players(
     }
 }
 
+/// Ease the render camera toward the simulated view, fitting all of it in any window shape.
 fn follow_camera(
-    players: Query<(&Player, &Transform), Without<Camera3d>>,
-    mut camera: Single<&mut Transform, With<Camera3d>>,
+    view: Res<SimView>,
+    window: Query<&Window>,
+    mut camera: Single<(&mut Transform, &Projection), With<Camera3d>>,
     time: Res<Time>,
 ) {
-    let Some((_, target)) = players.iter().find(|(p, _)| p.slot == 0) else {
-        return;
+    let aspect = window
+        .iter()
+        .map(|w| w.width() / w.height())
+        .find(|a| a.is_finite() && *a > 0.0)
+        .unwrap_or(ASPECT);
+    let fov = match camera.1 {
+        Projection::Perspective(p) => p.fov,
+        _ => std::f32::consts::FRAC_PI_4,
     };
-    let goal = Vec3::new(
-        target.translation.x,
-        target.translation.y + 1.0,
-        CAMERA_DISTANCE,
-    );
+    // A window narrower than 16:9 needs more height to show the whole width.
+    let half_height = view.0.half_height * (ASPECT / aspect).max(1.0);
+    let distance = half_height / (fov / 2.0).tan();
+    let goal = view.0.center.extend(distance);
     let blend = 1.0 - (-CAMERA_FOLLOW * time.delta_secs()).exp();
-    camera.translation = camera.translation.lerp(goal, blend);
-}
-
-/// A/D move, Space jumps (hold to glide), S pounds, K Toot Scoots.
-fn read_keyboard(keys: Res<ButtonInput<KeyCode>>, mut players: Query<(&Player, &mut Intent)>) {
-    for (player, mut intent) in &mut players {
-        if player.slot != 0 {
-            continue;
-        }
-        let i = &mut intent.0;
-        i.move_x = f32::from(keys.pressed(KeyCode::KeyD)) - f32::from(keys.pressed(KeyCode::KeyA));
-        i.jump_held = keys.pressed(KeyCode::Space);
-        // Latch presses until the next fixed step uses them.
-        i.jump_pressed |= keys.just_pressed(KeyCode::Space);
-        i.pound_pressed |= keys.just_pressed(KeyCode::KeyS);
-        i.scoot_pressed |= keys.just_pressed(KeyCode::KeyK);
-    }
+    camera.0.translation = camera.0.translation.lerp(goal, blend);
 }

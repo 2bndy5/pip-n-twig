@@ -5,14 +5,17 @@
 
 use avian2d::prelude::*;
 use bevy::prelude::*;
+use rules::camera::{self, ASPECT, View};
 use rules::level::Level;
 use rules::movement::Tuning;
 
 pub mod controller;
+pub mod devices;
 pub mod level_spawn;
 pub mod view;
 
-pub use controller::{Intent, Player, SquirrelSim, player_bundle};
+pub use controller::{Intent, Player, RejoinTimer, SquirrelSim, player_bundle};
+pub use devices::DevicesPlugin;
 pub use view::ViewPlugin;
 
 /// Simulation steps per second.
@@ -25,6 +28,16 @@ pub struct LevelData(pub Level);
 /// Movement numbers used by every squirrel.
 #[derive(Resource, Debug, Clone, Copy, Default)]
 pub struct MoveTuning(pub Tuning);
+
+/// The part of the level the shared camera shows, always at [`ASPECT`].
+#[derive(Resource, Debug, Clone, Copy, PartialEq)]
+pub struct SimView(pub View);
+
+impl Default for SimView {
+    fn default() -> Self {
+        Self(camera::frame(&[], ASPECT, None))
+    }
+}
 
 /// The order of simulation work inside each fixed step.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -46,12 +59,65 @@ impl Plugin for SimPlugin {
             .insert_resource(Time::<Fixed>::from_hz(TICK_HZ))
             .insert_resource(LevelData(self.level.clone()))
             .init_resource::<MoveTuning>()
+            .init_resource::<SimView>()
             .insert_resource(controller::PlayerShape::default())
             .configure_sets(
                 FixedUpdate,
-                (SimSet::Input, SimSet::Move, SimSet::World, SimSet::Camera).chain(),
+                (SimSet::Input, SimSet::Move, SimSet::World, SimSet::Camera)
+                    .chain()
+                    // With nobody playing, the rules pause.
+                    .run_if(any_with_component::<Player>),
             )
             .add_systems(Startup, level_spawn::spawn_level)
-            .add_systems(FixedUpdate, controller::move_players.in_set(SimSet::Move));
+            .add_systems(
+                FixedUpdate,
+                (
+                    controller::move_players.in_set(SimSet::Move),
+                    frame_and_rejoin.in_set(SimSet::Camera),
+                ),
+            );
+    }
+}
+
+/// Where a joining or rejoining squirrel appears: beside a partner if there is one.
+pub fn join_position<'a>(
+    partners: impl IntoIterator<Item = &'a SquirrelSim>,
+    level: &Level,
+) -> Vec2 {
+    partners
+        .into_iter()
+        .next()
+        .map_or(level.spawn, |p| p.safe_pos)
+}
+
+/// Frame the squirrels, then bring back any that have been off screen too long.
+fn frame_and_rejoin(
+    mut players: Query<(&Player, &mut Transform, &mut SquirrelSim, &mut RejoinTimer)>,
+    mut view: ResMut<SimView>,
+    level: Res<LevelData>,
+    time: Res<Time>,
+) {
+    let positions: Vec<Vec2> = players
+        .iter()
+        .map(|(_, t, _, _)| t.translation.xy())
+        .collect();
+    view.0 = camera::frame(&positions, ASPECT, None);
+
+    let sims: Vec<(usize, SquirrelSim)> = players.iter().map(|(p, _, s, _)| (p.slot, *s)).collect();
+    for (player, mut transform, mut sim, mut timer) in &mut players {
+        let off = camera::off_screen(transform.translation.xy(), &view.0, ASPECT);
+        if !camera::tick_rejoin(&mut timer.0, off, time.delta_secs()) {
+            continue;
+        }
+        let partners = sims
+            .iter()
+            .filter(|(slot, _)| *slot != player.slot)
+            .map(|(_, s)| s);
+        let target = join_position(partners, &level.0);
+        sim.ride = None;
+        sim.state.vel = Vec2::ZERO;
+        sim.state.mode = rules::movement::Mode::Airborne;
+        sim.safe_pos = target;
+        transform.translation = target.extend(0.0);
     }
 }
