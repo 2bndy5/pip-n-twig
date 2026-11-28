@@ -19,3 +19,13 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 3
+
+# CI test builds: nothing is kept between runs, so skip optimisation and debug info.
+[profile.ci]
+inherits = "dev"
+opt-level = 0
+debug = false
+incremental = false
+
+[profile.ci.package."*"]
+opt-level = 0

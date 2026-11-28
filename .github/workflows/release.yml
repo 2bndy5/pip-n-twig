@@ -58,6 +58,18 @@ jobs:
         run: |-
           rustup update --no-self-update
           rustup target add wasm32-unknown-unknown
+
+      - name: Cache cargo registry
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: ${{ runner.os }}-build-wasm-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-build-wasm-cargo-registry-
+
       - name: Get wasm-bindgen version
         id: wasm-bindgen-version
         shell: nu {0}
@@ -121,6 +133,17 @@ jobs:
         run: |-
           rustup update --no-self-update
           rustup target add ${{ matrix.target }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: ${{ runner.os }}-build-linux-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-build-linux-cargo-registry-
 
       - name: Install dependencies
         # spell-checker: disable
@@ -186,6 +209,17 @@ jobs:
           rustup update --no-self-update
           rustup target add ${{ matrix.target }}
 
+      - name: Cache cargo registry
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: ${{ runner.os }}-build-windows-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-build-windows-cargo-registry-
+
       - name: Build
         run: |
           cargo build --release --target ${{ matrix.target }}
@@ -233,6 +267,17 @@ jobs:
         run: |-
           rustup update --no-self-update
           rustup target add ${{ matrix.target }}
+
+      - name: Cache cargo registry
+        uses: actions/cache@v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+          key: ${{ runner.os }}-build-macos-cargo-registry-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-build-macos-cargo-registry-
       - name: Environment Setup (intel)
         if: matrix.name == 'intel'
         run: |-
