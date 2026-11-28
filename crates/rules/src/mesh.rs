@@ -119,8 +119,10 @@ mod tests {
 
     fn tris(m: &MeshData) -> impl Iterator<Item = [usize; 3]> + '_ {
         m.indices
-            .chunks_exact(3)
-            .map(|t| [t[0] as usize, t[1] as usize, t[2] as usize])
+            .as_chunks::<3>()
+            .0
+            .iter()
+            .map(|&[a, b, c]| [a as usize, b as usize, c as usize])
     }
 
     fn front_area(m: &MeshData) -> f32 {
