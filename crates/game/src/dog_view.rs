@@ -19,7 +19,7 @@ const DOG_SIZE: Vec3 = Vec3::new(1.6, 1.0, 0.8);
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Look {
     pub name: &'static str,
-    /// A `.glb` under `assets/`, or `None` for the placeholder box.
+    /// A glTF file (`.gltf` or `.glb`) under `assets/`, or `None` for the placeholder box.
     pub path: Option<&'static str>,
     /// Uniform scale applied to the model.
     pub scale: f32,
@@ -31,13 +31,13 @@ pub struct Look {
 pub const LOOKS: [Look; 3] = [
     Look {
         name: "Husky",
-        path: Some("models/husky.glb"),
+        path: Some("models/husky.gltf"),
         scale: 1.0,
         yaw: std::f32::consts::FRAC_PI_2,
     },
     Look {
         name: "Fox",
-        path: Some("models/fox.glb"),
+        path: Some("models/fox.gltf"),
         scale: 1.0,
         yaw: std::f32::consts::FRAC_PI_2,
     },
