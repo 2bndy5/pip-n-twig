@@ -12,6 +12,7 @@ use rules::movement::Tuning;
 pub mod chase;
 pub mod controller;
 pub mod devices;
+pub mod dog_view;
 pub mod level_spawn;
 pub mod objects;
 pub mod view;
