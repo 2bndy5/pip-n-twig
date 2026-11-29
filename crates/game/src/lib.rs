@@ -9,12 +9,14 @@ use rules::camera::{self, ASPECT, View};
 use rules::level::Level;
 use rules::movement::Tuning;
 
+pub mod chase;
 pub mod controller;
 pub mod devices;
 pub mod level_spawn;
 pub mod objects;
 pub mod view;
 
+pub use chase::ChaseState;
 pub use controller::{Intent, Player, RejoinTimer, SquirrelSim, player_bundle};
 pub use devices::DevicesPlugin;
 pub use objects::LevelProgress;
@@ -41,6 +43,12 @@ impl Default for SimView {
     }
 }
 
+/// A squirrel was put back in play at `to`, by a rejoin or a pit.
+#[derive(Message, Debug, Clone, Copy, PartialEq)]
+pub struct Returned {
+    pub to: Vec2,
+}
+
 /// The order of simulation work inside each fixed step.
 #[derive(SystemSet, Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SimSet {
@@ -63,6 +71,8 @@ impl Plugin for SimPlugin {
             .init_resource::<MoveTuning>()
             .init_resource::<SimView>()
             .init_resource::<LevelProgress>()
+            .init_resource::<ChaseState>()
+            .add_message::<Returned>()
             .insert_resource(controller::PlayerShape::default())
             .configure_sets(
                 FixedUpdate,
@@ -76,7 +86,13 @@ impl Plugin for SimPlugin {
                 FixedUpdate,
                 (
                     controller::move_players.in_set(SimSet::Move),
-                    (objects::collect_nuts, objects::checkpoints_and_pits).in_set(SimSet::World),
+                    (
+                        objects::collect_nuts,
+                        objects::checkpoints_and_pits,
+                        chase::run_chase,
+                    )
+                        .chain()
+                        .in_set(SimSet::World),
                     frame_and_rejoin.in_set(SimSet::Camera),
                 ),
             );
@@ -99,13 +115,15 @@ fn frame_and_rejoin(
     mut players: Query<(&Player, &mut Transform, &mut SquirrelSim, &mut RejoinTimer)>,
     mut view: ResMut<SimView>,
     level: Res<LevelData>,
+    chase: Res<ChaseState>,
+    mut returned: MessageWriter<Returned>,
     time: Res<Time>,
 ) {
     let positions: Vec<Vec2> = players
         .iter()
         .map(|(_, t, _, _)| t.translation.xy())
         .collect();
-    view.0 = camera::frame(&positions, ASPECT, None);
+    view.0 = camera::frame(&positions, ASPECT, chase.trailing_edge());
 
     let sims: Vec<(usize, SquirrelSim)> = players.iter().map(|(p, _, s, _)| (p.slot, *s)).collect();
     for (player, mut transform, mut sim, mut timer) in &mut players {
@@ -123,5 +141,6 @@ fn frame_and_rejoin(
         sim.state.mode = rules::movement::Mode::Airborne;
         sim.safe_pos = target;
         transform.translation = target.extend(0.0);
+        returned.write(Returned { to: target });
     }
 }

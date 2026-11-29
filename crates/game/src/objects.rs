@@ -10,7 +10,7 @@ use rules::level::Area;
 use rules::movement::Mode;
 use rules::world::{self, Obstacle, Progress};
 
-use crate::{LevelData, Player, SquirrelSim};
+use crate::{LevelData, Player, Returned, SquirrelSim};
 
 /// A nut is collected within this distance of a squirrel's centre.
 pub const NUT_RADIUS: f32 = 0.8;
@@ -87,6 +87,7 @@ pub fn checkpoints_and_pits(
     mut players: Query<(&Player, &mut Transform, &mut SquirrelSim)>,
     level: Res<LevelData>,
     mut progress: ResMut<LevelProgress>,
+    mut returned: MessageWriter<Returned>,
 ) {
     let l = &level.0;
     let xs: Vec<f32> = players.iter().map(|(_, t, _)| t.translation.x).collect();
@@ -111,5 +112,6 @@ pub fn checkpoints_and_pits(
         sim.state.mode = Mode::Airborne;
         sim.safe_pos = target;
         transform.translation = target.extend(0.0);
+        returned.write(Returned { to: target });
     }
 }
