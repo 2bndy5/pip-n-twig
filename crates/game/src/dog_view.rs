@@ -9,6 +9,7 @@ use bevy::gltf::{Gltf, GltfAssetLabel};
 use bevy::prelude::*;
 use bevy::text::FontSize;
 use bevy::world_serialization::{WorldAssetRoot, WorldInstanceReady};
+use std::f32::consts::FRAC_PI_2;
 
 use crate::{ChaseState, Player};
 
@@ -25,34 +26,59 @@ pub struct Look {
     pub scale: f32,
     /// Turn about the vertical axis so the model faces right (+X).
     pub yaw: f32,
+    /// How far the model's nose is in front of its origin, before scaling.
+    pub nose: f32,
 }
 
-/// Every look, in the order M cycles through them.
-pub const LOOKS: [Look; 3] = [
+/// Every look, in the order M cycles through them. The Quaternius animals face +Z, so a
+/// quarter turn points them right.
+pub const LOOKS: [Look; 4] = [
     Look {
         name: "Husky",
         path: Some("models/husky.gltf"),
-        scale: 1.0,
-        yaw: std::f32::consts::FRAC_PI_2,
+        scale: 0.5,
+        yaw: FRAC_PI_2,
+        nose: 2.41,
     },
     Look {
         name: "Fox",
         path: Some("models/fox.gltf"),
-        scale: 1.0,
-        yaw: std::f32::consts::FRAC_PI_2,
+        scale: 0.42,
+        yaw: FRAC_PI_2,
+        nose: 2.7,
+    },
+    Look {
+        name: "Wolf",
+        path: Some("models/wolf.gltf"),
+        scale: 0.5,
+        yaw: FRAC_PI_2,
+        nose: 2.56,
     },
     Look {
         name: "Box",
         path: None,
         scale: 1.0,
         yaw: 0.0,
+        nose: DOG_SIZE.x / 2.0,
     },
 ];
 
 /// Which look is showing, by index into [`LOOKS`].
-#[derive(Resource, Debug, Default)]
+#[derive(Resource, Debug)]
 pub struct DogLook(pub usize);
 
+impl Default for DogLook {
+    /// The first look, or the one named by the `PIP_DOG_LOOK` environment variable.
+    fn default() -> Self {
+        let wanted = std::env::var("PIP_DOG_LOOK").unwrap_or_default();
+        Self(
+            LOOKS
+                .iter()
+                .position(|l| l.name.eq_ignore_ascii_case(&wanted))
+                .unwrap_or(0),
+        )
+    }
+}
 /// The dog's root: placed at the chase's `dog_x`.
 #[derive(Component)]
 struct Dog;
@@ -109,10 +135,15 @@ fn spawn_dog(
                     LookPart(index),
                     ModelSource(assets.load(path)),
                     WorldAssetRoot(assets.load(GltfAssetLabel::Scene(0).from_asset(path))),
-                    // Feet on the ground: the box is centred, models stand on their origin.
-                    Transform::from_xyz(0.0, -DOG_SIZE.y / 2.0, 0.0)
-                        .with_rotation(Quat::from_rotation_y(l.yaw))
-                        .with_scale(Vec3::splat(l.scale)),
+                    // Feet on the ground, since models stand on their origin, and the nose at
+                    // the front of the dog's box.
+                    Transform::from_xyz(
+                        DOG_SIZE.x / 2.0 - l.nose * l.scale,
+                        -DOG_SIZE.y / 2.0,
+                        0.0,
+                    )
+                    .with_rotation(Quat::from_rotation_y(l.yaw))
+                    .with_scale(Vec3::splat(l.scale)),
                     shown,
                 ))
                 .observe(start_running)
