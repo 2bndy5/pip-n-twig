@@ -9,4 +9,7 @@ name = "pip-n-twig"
 path = "src/main.rs"
 
 [dependencies]
+rules = { path = "../rules" }
 bevy.workspace = true
+avian2d.workspace = true
+bevy_math.workspace = true

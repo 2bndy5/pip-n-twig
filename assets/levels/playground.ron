@@ -1,0 +1,22 @@
+// A test strip for Task 5: flat run, a ledge, a 30-degree hill and a loop.
+// Units are metres. Outlines may wind either way; the parser makes them counter-clockwise.
+(
+    spawn: (0.0, 2.0),
+    kill_y: -20.0,
+    chase_start_x: 1000.0,
+    goal_x: 1001.0,
+    checkpoints: [(0.0, 1.0)],
+    solids: [
+        // Ground from the start to the foot of the hill.
+        [(-20.0, 0.0), (30.0, 0.0), (30.0, -2.0), (-20.0, -2.0)],
+        // A ledge to jump onto.
+        [(8.0, 2.0), (14.0, 2.0), (14.0, 1.5), (8.0, 1.5)],
+        // A 30-degree hill: up 5.77 m over 10 m, a flat top, then down again.
+        [(30.0, 0.0), (40.0, 5.77), (46.0, 5.77), (56.0, 0.0), (56.0, -2.0), (30.0, -2.0)],
+        // Run-up, the loop's floor and a run-out. Loop bottom sits 0.7 above this floor.
+        [(56.0, 0.0), (140.0, 0.0), (140.0, -2.0), (56.0, -2.0)],
+        // A wall to stop at.
+        [(140.0, 0.0), (141.0, 0.0), (141.0, 10.0), (140.0, 10.0)],
+    ],
+    loops: [(center: (100.0, 3.7), radius: 3.0)],
+)
