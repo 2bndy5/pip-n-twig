@@ -4,12 +4,13 @@
 use bevy::asset::RenderAssetUsages;
 use bevy::mesh::{Indices, PrimitiveTopology};
 use bevy::prelude::*;
+use bevy::text::FontSize;
 use rules::mesh::{DEPTH, MeshData, extrude};
 
 use crate::controller::{LENGTH, RADIUS};
 use crate::level_spawn::Solid;
 use crate::objects::{Nut, Object};
-use crate::{ChaseState, LevelData, Player, SimView};
+use crate::{ChaseState, LevelData, LevelProgress, Player, SimView};
 use rules::camera::ASPECT;
 use rules::world::Obstacle;
 
@@ -21,7 +22,7 @@ pub struct ViewPlugin;
 
 impl Plugin for ViewPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, (setup_scene, draw_markers, spawn_dog))
+        app.add_systems(Startup, (setup_scene, draw_markers, spawn_dog, spawn_hud))
             .add_systems(
                 Update,
                 (
@@ -30,6 +31,7 @@ impl Plugin for ViewPlugin {
                     draw_nuts,
                     draw_players,
                     move_dog,
+                    update_hud,
                     follow_camera,
                 ),
             );
@@ -237,4 +239,75 @@ fn move_dog(
         + DOG_SIZE.y / 2.0;
     transform.translation = Vec3::new(c.dog_x - DOG_SIZE.x / 2.0, y, 0.0);
     **visibility = Visibility::Visible;
+}
+
+/// The nut count, in the top-left corner.
+#[derive(Component)]
+struct NutCounter;
+
+/// A message across the middle of the screen, shown once the goal is reached.
+#[derive(Component)]
+struct Banner;
+
+fn spawn_hud(mut commands: Commands) {
+    commands.spawn((
+        NutCounter,
+        Text::new("Nuts: 0"),
+        TextFont {
+            font_size: FontSize::Px(28.0),
+            ..default()
+        },
+        Node {
+            position_type: PositionType::Absolute,
+            top: px(12.0),
+            left: px(16.0),
+            ..default()
+        },
+    ));
+    commands.spawn((
+        Text::new("Enter / Start: join    Backspace / Select: leave"),
+        TextFont {
+            font_size: FontSize::Px(16.0),
+            ..default()
+        },
+        TextColor(Color::srgba(1.0, 1.0, 1.0, 0.6)),
+        Node {
+            position_type: PositionType::Absolute,
+            bottom: px(10.0),
+            left: px(16.0),
+            ..default()
+        },
+    ));
+    commands
+        .spawn(Node {
+            position_type: PositionType::Absolute,
+            width: percent(100.0),
+            top: percent(40.0),
+            justify_content: JustifyContent::Center,
+            ..default()
+        })
+        .with_child((
+            Banner,
+            Text::new(""),
+            TextFont {
+                font_size: FontSize::Px(56.0),
+                ..default()
+            },
+        ));
+}
+
+fn update_hud(
+    progress: Res<LevelProgress>,
+    chase: Res<ChaseState>,
+    mut counter: Single<&mut Text, (With<NutCounter>, Without<Banner>)>,
+    mut banner: Single<&mut Text, (With<Banner>, Without<NutCounter>)>,
+) {
+    let nuts = format!("Nuts: {}", progress.0.nuts);
+    if counter.0 != nuts {
+        counter.0 = nuts;
+    }
+    let message = if chase.finished { "Finished!" } else { "" };
+    if banner.0 != message {
+        banner.0 = message.to_string();
+    }
 }

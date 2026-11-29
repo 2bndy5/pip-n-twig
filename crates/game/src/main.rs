@@ -1,13 +1,13 @@
 use bevy::prelude::*;
 use game::{DevicesPlugin, SimPlugin, ViewPlugin};
 
-const LEVEL: &str = include_str!("../../../assets/levels/playground.ron");
+const LEVEL: &str = include_str!("../../../assets/levels/tutorial.ron");
 
 fn main() {
     let level = match rules::level::parse(LEVEL) {
         Ok(level) => level,
         Err(err) => {
-            eprintln!("assets/levels/playground.ron: {err}");
+            eprintln!("assets/levels/tutorial.ron: {err}");
             std::process::exit(1);
         }
     };
