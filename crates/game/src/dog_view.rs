@@ -33,10 +33,28 @@ pub struct Look {
 /// Every look, in the order M cycles through them. The Quaternius animals face +Z, so a
 /// quarter turn points them right.
 pub const LOOKS: [Look; 3] = [
-    Look { name: "Wolf", path: Some("models/wolf.gltf"), scale: 0.5, yaw: FRAC_PI_2, nose: 2.56 },
+    Look {
+        name: "Wolf",
+        path: Some("models/wolf.gltf"),
+        scale: 0.5,
+        yaw: FRAC_PI_2,
+        nose: 2.56,
+    },
     // Kept for later: too slight to chase, but it may suit the wolf's goons.
-    Look { name: "Fox", path: Some("models/fox.gltf"), scale: 0.42, yaw: FRAC_PI_2, nose: 2.7 },
-    Look { name: "Box", path: None, scale: 1.0, yaw: 0.0, nose: DOG_SIZE.x / 2.0 },
+    Look {
+        name: "Fox",
+        path: Some("models/fox.gltf"),
+        scale: 0.42,
+        yaw: FRAC_PI_2,
+        nose: 2.7,
+    },
+    Look {
+        name: "Box",
+        path: None,
+        scale: 1.0,
+        yaw: 0.0,
+        nose: DOG_SIZE.x / 2.0,
+    },
 ];
 
 /// Which look is showing, by index into [`LOOKS`].
