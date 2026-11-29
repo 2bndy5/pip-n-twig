@@ -1,5 +1,5 @@
 use bevy::prelude::*;
-use game::{SimPlugin, ViewPlugin, player_bundle};
+use game::{DevicesPlugin, SimPlugin, ViewPlugin};
 
 const LEVEL: &str = include_str!("../../../assets/levels/playground.ron");
 
@@ -11,7 +11,6 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let spawn = level.spawn;
 
     App::new()
         .add_plugins((
@@ -23,10 +22,8 @@ fn main() {
                 ..default()
             }),
             SimPlugin { level },
+            DevicesPlugin,
             ViewPlugin,
         ))
-        .add_systems(Startup, move |mut commands: Commands| {
-            commands.spawn(player_bundle(0, spawn));
-        })
         .run();
 }

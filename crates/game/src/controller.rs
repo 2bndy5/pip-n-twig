@@ -42,6 +42,10 @@ pub struct SquirrelSim {
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
 pub struct Intent(pub PlayerInput);
 
+/// Seconds this squirrel has spent off screen.
+#[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
+pub struct RejoinTimer(pub f32);
+
 /// The collision shape every squirrel moves with.
 #[derive(Resource, Debug, Clone)]
 pub struct PlayerShape(pub Collider);
@@ -62,6 +66,7 @@ pub fn player_bundle(slot: usize, pos: Vec2) -> impl Bundle {
             safe_pos: pos,
         },
         Intent::default(),
+        RejoinTimer::default(),
         Transform::from_translation(pos.extend(0.0)),
     )
 }

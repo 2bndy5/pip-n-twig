@@ -79,3 +79,50 @@ pub fn set_input(app: &mut App, e: Entity, input: PlayerInput) {
 pub fn set_sim(app: &mut App, e: Entity, f: impl FnOnce(&mut SquirrelSim)) {
     f(&mut app.world_mut().get_mut::<SquirrelSim>(e).unwrap());
 }
+
+/// Like [`test_app`], with keyboard input and [`game::DevicesPlugin`], and `frames_per_step`
+/// frames for each fixed step. The keyboard joins as slot 0 at the level's spawn.
+pub fn test_app_with_devices(level: Level, frames_per_step: u32) -> App {
+    let mut app = App::new();
+    app.add_plugins((
+        MinimalPlugins,
+        TransformPlugin,
+        AssetPlugin::default(),
+        bevy::input::InputPlugin,
+        SimPlugin { level },
+        game::DevicesPlugin,
+    ))
+    .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f64(
+        1.0 / TICK_HZ / f64::from(frames_per_step),
+    )));
+    app.finish();
+    app.cleanup();
+    app.update();
+    app
+}
+
+/// Send one key event, as a window would.
+pub fn key(app: &mut App, code: KeyCode, pressed: bool) {
+    use bevy::input::ButtonState;
+    use bevy::input::keyboard::{Key, KeyboardInput};
+    app.world_mut().write_message(KeyboardInput {
+        key_code: code,
+        logical_key: Key::Unidentified(bevy::input::keyboard::NativeKey::Unidentified),
+        state: if pressed {
+            ButtonState::Pressed
+        } else {
+            ButtonState::Released
+        },
+        text: None,
+        repeat: false,
+        window: Entity::PLACEHOLDER,
+    });
+}
+
+/// The squirrel in `slot`, if one is playing.
+pub fn slot_entity(app: &mut App, slot: usize) -> Option<Entity> {
+    let mut q = app.world_mut().query::<(Entity, &game::Player)>();
+    q.iter(app.world())
+        .find(|(_, p)| p.slot == slot)
+        .map(|(e, _)| e)
+}
