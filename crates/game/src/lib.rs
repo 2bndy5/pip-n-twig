@@ -12,10 +12,12 @@ use rules::movement::Tuning;
 pub mod controller;
 pub mod devices;
 pub mod level_spawn;
+pub mod objects;
 pub mod view;
 
 pub use controller::{Intent, Player, RejoinTimer, SquirrelSim, player_bundle};
 pub use devices::DevicesPlugin;
+pub use objects::LevelProgress;
 pub use view::ViewPlugin;
 
 /// Simulation steps per second.
@@ -60,6 +62,7 @@ impl Plugin for SimPlugin {
             .insert_resource(LevelData(self.level.clone()))
             .init_resource::<MoveTuning>()
             .init_resource::<SimView>()
+            .init_resource::<LevelProgress>()
             .insert_resource(controller::PlayerShape::default())
             .configure_sets(
                 FixedUpdate,
@@ -68,11 +71,12 @@ impl Plugin for SimPlugin {
                     // With nobody playing, the rules pause.
                     .run_if(any_with_component::<Player>),
             )
-            .add_systems(Startup, level_spawn::spawn_level)
+            .add_systems(Startup, (level_spawn::spawn_level, objects::spawn_objects))
             .add_systems(
                 FixedUpdate,
                 (
                     controller::move_players.in_set(SimSet::Move),
+                    (objects::collect_nuts, objects::checkpoints_and_pits).in_set(SimSet::World),
                     frame_and_rejoin.in_set(SimSet::Camera),
                 ),
             );

@@ -12,6 +12,20 @@ pub struct Area {
     pub max: Vec2,
 }
 
+impl Area {
+    pub fn center(&self) -> Vec2 {
+        (self.min + self.max) / 2.0
+    }
+
+    pub fn size(&self) -> Vec2 {
+        self.max - self.min
+    }
+
+    pub fn contains(&self, p: Vec2) -> bool {
+        p.cmpge(self.min).all() && p.cmple(self.max).all()
+    }
+}
+
 /// A loop the squirrels can run around, as a circle in level space.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
 pub struct Loop {

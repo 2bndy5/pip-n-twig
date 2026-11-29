@@ -8,8 +8,10 @@ use rules::mesh::{DEPTH, MeshData, extrude};
 
 use crate::controller::{LENGTH, RADIUS};
 use crate::level_spawn::Solid;
+use crate::objects::{Nut, Object};
 use crate::{LevelData, Player, SimView};
 use rules::camera::ASPECT;
+use rules::world::Obstacle;
 
 /// How quickly the camera catches up with the player, per second.
 const CAMERA_FOLLOW: f32 = 6.0;
@@ -19,8 +21,17 @@ pub struct ViewPlugin;
 
 impl Plugin for ViewPlugin {
     fn build(&self, app: &mut App) {
-        app.add_systems(Startup, setup_scene)
-            .add_systems(Update, (draw_solids, draw_players, follow_camera));
+        app.add_systems(Startup, (setup_scene, draw_markers))
+            .add_systems(
+                Update,
+                (
+                    draw_solids,
+                    draw_objects,
+                    draw_nuts,
+                    draw_players,
+                    follow_camera,
+                ),
+            );
     }
 }
 
@@ -108,4 +119,80 @@ fn follow_camera(
     let goal = view.0.center.extend(distance);
     let blend = 1.0 - (-CAMERA_FOLLOW * time.delta_secs()).exp();
     camera.0.translation = camera.0.translation.lerp(goal, blend);
+}
+
+/// Placeholder colours, one per kind of object. Final art replaces all of these.
+fn object_color(o: Obstacle) -> Color {
+    match o {
+        Obstacle::WeakFloor => Color::srgb(0.62, 0.52, 0.38),
+        Obstacle::Barrier => Color::srgb(0.7, 0.25, 0.2),
+        Obstacle::Switch(_) => Color::srgb(0.95, 0.8, 0.2),
+        Obstacle::Gate => Color::srgb(0.4, 0.42, 0.48),
+    }
+}
+
+/// Boxes for weak floors, barriers, switches and gates, as deep as the level.
+fn draw_objects(
+    mut commands: Commands,
+    objects: Query<(Entity, &Object, &avian2d::prelude::Collider), Added<Object>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    for (entity, object, collider) in &objects {
+        let Some(cuboid) = collider.shape().as_cuboid() else {
+            continue;
+        };
+        let half = cuboid.half_extents;
+        let mesh = meshes.add(Cuboid::new(half.x * 2.0, half.y * 2.0, DEPTH * 0.9));
+        let material = materials.add(object_color(object.0));
+        commands
+            .entity(entity)
+            .insert((Mesh3d(mesh), MeshMaterial3d(material)));
+    }
+}
+
+fn draw_nuts(
+    mut commands: Commands,
+    nuts: Query<Entity, Added<Nut>>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    for entity in &nuts {
+        let mesh = meshes.add(Sphere::new(0.3));
+        let material = materials.add(Color::srgb(0.55, 0.33, 0.12));
+        commands
+            .entity(entity)
+            .insert((Mesh3d(mesh), MeshMaterial3d(material)));
+    }
+}
+
+/// See-through columns for updrafts and thin posts for checkpoints. They have no physics.
+fn draw_markers(
+    mut commands: Commands,
+    level: Res<LevelData>,
+    mut meshes: ResMut<Assets<Mesh>>,
+    mut materials: ResMut<Assets<StandardMaterial>>,
+) {
+    let air = materials.add(StandardMaterial {
+        base_color: Color::srgba(0.6, 0.85, 1.0, 0.25),
+        alpha_mode: AlphaMode::Blend,
+        unlit: true,
+        ..default()
+    });
+    for (area, _) in &level.0.updrafts {
+        let size = area.size();
+        commands.spawn((
+            Mesh3d(meshes.add(Cuboid::new(size.x, size.y, DEPTH * 0.5))),
+            MeshMaterial3d(air.clone()),
+            Transform::from_translation(area.center().extend(0.0)),
+        ));
+    }
+    let post = materials.add(Color::srgb(0.2, 0.6, 0.3));
+    for cp in &level.0.checkpoints {
+        commands.spawn((
+            Mesh3d(meshes.add(Cuboid::new(0.15, 2.5, 0.15))),
+            MeshMaterial3d(post.clone()),
+            Transform::from_xyz(cp.x, cp.y + 0.55, -DEPTH * 0.25),
+        ));
+    }
 }

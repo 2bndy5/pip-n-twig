@@ -2,10 +2,13 @@
 //! move-and-slide.
 
 use avian2d::prelude::*;
+use bevy::ecs::system::SystemParam;
 use bevy::prelude::*;
 use rules::loop_path::{self, Ride, RideStep};
 use rules::movement::{self, Mode, PlayerInput, Squirrel};
+use rules::world::{self, Obstacle};
 
+use crate::objects::{GateIndex, Object};
 use crate::{LevelData, MoveTuning};
 
 /// Capsule radius, in metres.
@@ -21,6 +24,8 @@ const MIN_GROUND_NORMAL_Y: f32 = 0.5;
 const LANDING_REACH: f32 = 0.05;
 /// How far to look for ground when it was grounded last step, so it follows downslopes.
 const SNAP_REACH: f32 = 0.2;
+/// Most objects one squirrel can break in a single step.
+const MAX_BREAKS_PER_STEP: usize = 3;
 
 /// Which player a squirrel belongs to.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +76,14 @@ pub fn player_bundle(slot: usize, pos: Vec2) -> impl Bundle {
     )
 }
 
+/// The level objects a squirrel can break or open while moving.
+#[derive(SystemParam)]
+pub struct LevelObjects<'w, 's> {
+    objects: Query<'w, 's, &'static Object>,
+    gates: Query<'w, 's, (Entity, &'static GateIndex)>,
+    commands: Commands<'w, 's>,
+}
+
 /// Move every squirrel by one fixed step.
 pub fn move_players(
     mut players: Query<(&mut Transform, &mut SquirrelSim, &mut Intent)>,
@@ -79,12 +92,24 @@ pub fn move_players(
     tuning: Res<MoveTuning>,
     shape: Res<PlayerShape>,
     time: Res<Time>,
+    mut things: LevelObjects,
 ) {
     let t = &tuning.0;
     let dt = time.delta_secs();
     let config = MoveAndSlideConfig::default();
-    // Squirrels have no colliders of their own, so nothing needs excluding.
-    let filter = SpatialQueryFilter::default();
+    // Squirrels have no colliders of their own. Objects broken or opened this step are
+    // excluded until the physics step removes them.
+    let mut filter = SpatialQueryFilter::default();
+    let mut remove = |filter: &mut SpatialQueryFilter, entity: Entity| {
+        filter.excluded_entities.insert(entity);
+        things.commands.entity(entity).despawn();
+    };
+    // The first thing a move would hit, if moving in `mode` breaks it.
+    let first_breakable = |pos: Vec2, ahead: Vec2, mode: Mode, filter: &SpatialQueryFilter| {
+        let hit = mover.cast_move(&shape.0, pos, 0.0, ahead, config.skin_width, filter)?;
+        let Object(o) = things.objects.get(hit.entity).ok()?;
+        world::breaks(mode, *o).then_some(hit.entity)
+    };
 
     for (mut transform, mut sim, mut intent) in &mut players {
         let input = intent.0;
@@ -113,6 +138,21 @@ pub fn move_players(
             continue;
         }
 
+        // Break whatever this move would hit first, so the squirrel keeps its speed. This
+        // runs before looking for ground, so a pound breaks the floor it is about to land on,
+        // and again after the rules set this step's velocity, so a Toot Scoot started while
+        // pressed against a barrier breaks it.
+        let mut ahead = sim.state.vel * dt;
+        if sim.state.mode == Mode::Pounding {
+            ahead += Vec2::NEG_Y * LANDING_REACH;
+        }
+        for _ in 0..MAX_BREAKS_PER_STEP {
+            match first_breakable(pos, ahead, sim.state.mode, &filter) {
+                Some(entity) => remove(&mut filter, entity),
+                None => break,
+            }
+        }
+
         let was_grounded = sim.state.mode == Mode::Grounded;
         let rising = !was_grounded && sim.state.vel.y > 0.0;
         let ground = if rising {
@@ -137,11 +177,36 @@ pub fn move_players(
                     if was_grounded {
                         pos.y -= hit.distance;
                     }
-                    hit.normal1.normalize()
+                    (hit.entity, hit.normal1.normalize())
                 })
         };
 
-        sim.state = movement::step(&sim.state, &input, ground, None, t, dt);
+        // Landing a pound on a switch opens its gate.
+        if sim.state.mode == Mode::Pounding
+            && let Some((entity, _)) = ground
+            && let Ok(Object(Obstacle::Switch(gate))) = things.objects.get(entity)
+        {
+            for (g, index) in &things.gates {
+                if index.0 == *gate && !filter.excluded_entities.contains(&g) {
+                    remove(&mut filter, g);
+                }
+            }
+        }
+
+        let updraft = level
+            .0
+            .updrafts
+            .iter()
+            .find(|(area, _)| area.contains(pos))
+            .map(|(_, lift)| *lift);
+        let normal = ground.map(|(_, n)| n);
+        sim.state = movement::step(&sim.state, &input, normal, updraft, t, dt);
+        for _ in 0..MAX_BREAKS_PER_STEP {
+            match first_breakable(pos, sim.state.vel * dt, sim.state.mode, &filter) {
+                Some(entity) => remove(&mut filter, entity),
+                None => break,
+            }
+        }
 
         let out = mover.move_and_slide(
             &shape.0,
