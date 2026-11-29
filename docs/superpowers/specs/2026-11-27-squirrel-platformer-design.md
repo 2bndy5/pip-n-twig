@@ -53,8 +53,8 @@ The draw is puzzles and speed, with a few enemies between boss fights. The squir
 
 ### Chases
 
-- Speed runs have an antagonist driving both players forward. The tutorial uses a dog.
-- The dog threatens from the trailing screen edge. If it catches either squirrel, both restart at the checkpoint *(proposed)*.
+- Speed runs have an antagonist driving both players forward. The tutorial uses a wolf (chosen 2026-11-29; first planned as a dog).
+- The wolf threatens from the trailing screen edge. If it catches either squirrel, both restart at the checkpoint *(proposed)*.
 - Leaving by any other edge uses the rejoin rule above *(proposed)*.
 
 ### Story
@@ -81,11 +81,11 @@ The draw is puzzles and speed, with a few enemies between boss fights. The squir
 - Networking libraries may lag Bevy 0.20 (checked 2026-11-27).
 - Levels are our own text files of 2D collision outlines, extruded into meshes on load. Later models sit over the same outlines.
 - Desktop first, with gamepads and keyboard.
-- Scenery can start from CC0 glTF packs (Quaternius Ultimate Platformer Pack, Kenney Platformer Kit). No squirrel or dog model found yet; use placeholders.
+- Scenery can start from CC0 glTF packs (Quaternius Ultimate Platformer Pack, Kenney Platformer Kit). The wolf is the CC0 Quaternius Wolf (Ultimate Animated Animal Pack); its Fox may suit the wolf's goons. No CC0 squirrel model found yet; use placeholders.
 
 ## First playable and beyond
 
-A dog-chase tutorial:
+A wolf-chase tutorial:
 
 - A short puzzle area leads into the chase.
 - Two squirrels, all three special moves, nuts and checkpoints.
@@ -99,7 +99,7 @@ Later, in order: remodeled scenery and characters; more levels and the first bos
 
 - Fast slopes and loops need surface-following beyond basic move-and-slide.
 - A shared camera may fight the speed, so playtest it early.
-- Animated squirrel and dog models need a source.
+- An animated squirrel model needs a source.
 
 ### Left to the builder
 

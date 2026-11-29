@@ -1,4 +1,4 @@
-//! How the dog looks: a placeholder box, or one of the CC0 Quaternius animal models.
+//! How the chaser looks: the CC0 Quaternius wolf, or the fox or the placeholder box.
 //!
 //! Press M to switch between them while playing. A model whose file is missing from
 //! `assets/models/` shows as "missing" in the label, and nothing is drawn for it.
@@ -32,35 +32,11 @@ pub struct Look {
 
 /// Every look, in the order M cycles through them. The Quaternius animals face +Z, so a
 /// quarter turn points them right.
-pub const LOOKS: [Look; 4] = [
-    Look {
-        name: "Husky",
-        path: Some("models/husky.gltf"),
-        scale: 0.5,
-        yaw: FRAC_PI_2,
-        nose: 2.41,
-    },
-    Look {
-        name: "Fox",
-        path: Some("models/fox.gltf"),
-        scale: 0.42,
-        yaw: FRAC_PI_2,
-        nose: 2.7,
-    },
-    Look {
-        name: "Wolf",
-        path: Some("models/wolf.gltf"),
-        scale: 0.5,
-        yaw: FRAC_PI_2,
-        nose: 2.56,
-    },
-    Look {
-        name: "Box",
-        path: None,
-        scale: 1.0,
-        yaw: 0.0,
-        nose: DOG_SIZE.x / 2.0,
-    },
+pub const LOOKS: [Look; 3] = [
+    Look { name: "Wolf", path: Some("models/wolf.gltf"), scale: 0.5, yaw: FRAC_PI_2, nose: 2.56 },
+    // Kept for later: too slight to chase, but it may suit the wolf's goons.
+    Look { name: "Fox", path: Some("models/fox.gltf"), scale: 0.42, yaw: FRAC_PI_2, nose: 2.7 },
+    Look { name: "Box", path: None, scale: 1.0, yaw: 0.0, nose: DOG_SIZE.x / 2.0 },
 ];
 
 /// Which look is showing, by index into [`LOOKS`].
@@ -258,7 +234,7 @@ fn label_look(
         .find(|(part, _)| part.0 == look.0)
         .is_some_and(|(_, s)| matches!(assets.load_state(&s.0), LoadState::Failed(_)));
     let text = format!(
-        "Dog: {}{} (M to switch)",
+        "Chaser: {}{} (M to switch)",
         l.name,
         if missing { " - missing" } else { "" }
     );
