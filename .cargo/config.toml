@@ -1,0 +1,4 @@
+# `cargo run` and `cargo test` load assets from the repository's `assets/` folder.
+# Packaged builds copy that folder next to the executable instead.
+[env]
+BEVY_ASSET_ROOT = { value = "", relative = true }
